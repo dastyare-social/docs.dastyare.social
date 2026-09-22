@@ -1,0 +1,13 @@
+{
+  "title": "DS-CS",
+  "description": "A Channel You Own To Grow A Personal Brand No Algorithm Can Bury",
+  "icon": "Newspaper",
+  "root": true,
+  "pages": [
+    "introduction",
+    "quick-start",
+    "installation",
+    "environment-variables",
+    "deploy-on-vercel"
+  ]
+}

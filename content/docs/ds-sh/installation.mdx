@@ -1,0 +1,140 @@
+---
+title: Installation
+description: Every way to install DS-SH — Docker one-command, manual compose, from source, VPS — plus all environment variables.
+---
+
+All installation methods for DS-SH. Pick one: **A** (recommended), **B** (manual Docker), or **C** (from source). Vercel has its own page: [Deploy on Vercel](/ds-sh/deploy-on-vercel).
+
+## Prerequisites
+
+- **Docker + Docker Compose** (methods A and B): `docker --version` / `docker compose version` — `https://docs.docker.com/get-docker/`
+- **curl**
+- **Bun** (method C + local DB tooling): `curl -fsSL https://bun.sh/install | bash`
+- **openssl** for secrets
+- **PostgreSQL** — bundled in Docker routes; method C / Vercel use any Postgres 14+ (local or managed with TLS)
+- Production: a **domain with HTTPS**, open port `2947`
+
+## Option A — one-command install (recommended)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dastyare-social/DS-SH/main/scripts/install.sh | bash
+```
+
+Prompts for admin Email/Password, creates `.env` (`DATABASE_URL` pointing at the bundled db, generated `API_KEY` + `BETTER_AUTH_SECRET`), then `docker compose pull` + `docker compose up -d`. Open `http://localhost:2947`.
+
+> Review the generated `.env` before production use.
+
+## Option B — manual Docker
+
+Single container:
+
+```bash
+docker pull dastyaresocial/ds-sh:latest
+docker run -p 2947:2947 --env-file .env dastyaresocial/ds-sh:latest
+```
+
+Or Compose (app + Postgres):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dastyare-social/DS-SH/main/docker-compose.yml -o docker-compose.yml
+cp .env.example .env   # fill in values below
+docker compose up -d
+docker compose ps
+docker compose logs -f app
+```
+
+The app container runs `bun run db:migrate && bun run bootstrap:admin && bun run start` automatically.
+
+## Option C — from source with Bun
+
+Needs Bun, Node 20+ and PostgreSQL.
+
+```bash
+git clone https://github.com/dastyare-social/DS-SH.git
+cd DS-SH
+cp .env.example .env   # fill in values below
+bun install
+bun run db:migrate
+bun run bootstrap:admin
+bun run dev
+```
+
+Open `http://localhost:2947`. Production: `bun run build` (runs bootstrap, needs `ADMIN_*`), then `bun run db:migrate && bun run start`.
+
+Self-hosted Postgres on a VPS:
+
+```bash
+sudo apt update
+sudo apt install postgresql postgresql-contrib
+sudo -u postgres psql
+```
+
+```sql
+CREATE DATABASE ds_sh;
+CREATE USER sh_user WITH PASSWORD 'strong-password';
+ALTER ROLE sh_user WITH SUPERUSER;
+GRANT ALL PRIVILEGES ON DATABASE ds_sh TO sh_user;
+```
+
+```dotenv
+DATABASE_URL="postgresql://sh_user:strong-password@127.0.0.1:5432/ds_sh"
+```
+
+| Command | What it does |
+|---|---|
+| `bun run dev` | Dev server on `:2947` |
+| `bun run build` | `bootstrap:admin` → `next build` |
+| `bun run start` | Production server on `:2947` |
+| `bun run db:migrate` / `db:studio` | Apply migrations / DB GUI |
+| `bun run openapi:generate` | Regenerate OpenAPI spec |
+
+## Environment variables
+
+Copy `.env.example` to `.env`. **Never commit `.env`.** Every variable — what it does, whether it is Essential or Optional, and how to get its value — is documented on the [Environment variables](/ds-sh/environment-variables) page.
+
+## VPS + reverse proxy
+
+Point DNS at your server, forward HTTPS to `2947`. Caddy:
+
+```
+links.example.com {
+  reverse_proxy localhost:2947
+}
+```
+
+Nginx:
+
+```
+server {
+  listen 443 ssl;
+  server_name links.example.com;
+  location / {
+    proxy_pass http://localhost:2947;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+  }
+}
+```
+
+Set `BETTER_AUTH_URL=https://links.example.com`. Railway/Render: add a Postgres service, set env vars, start command `bun run db:migrate && bun run start`.
+
+## Verify
+
+- [ ] `/` dashboard loads, admin login works
+- [ ] Custom-slug link created, `/r/<slug>` redirects and counts
+- [ ] Toggle off → redirect says inactive; toggle on again
+- [ ] `/docs` and `/openapi.json` render
+- [ ] REST create works with `Authorization: Bearer <API_KEY>`
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| Port taken / Docker down | Start Docker, free `2947` |
+| Bootstrap fails | Set `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
+| 403 on writes | Demo mode or wrong API key |
+| “Link not found” | Deleted link or slug typo |
+| “Link is inactive” | Enable it in the dashboard |
+| Auth broken | `BETTER_AUTH_URL` must equal the public URL |
+
+Support: [hey@dastyare.social](mailto:hey@dastyare.social).

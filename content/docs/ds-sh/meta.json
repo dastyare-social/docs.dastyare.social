@@ -1,0 +1,13 @@
+{
+  "title": "DS-SH",
+  "description": "Short Links You Own On Your Domain With No Limits Attached",
+  "icon": "Link",
+  "root": true,
+  "pages": [
+    "introduction",
+    "quick-start",
+    "installation",
+    "environment-variables",
+    "deploy-on-vercel"
+  ]
+}

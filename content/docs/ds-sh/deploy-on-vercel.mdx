@@ -1,0 +1,32 @@
+---
+title: Deploy on Vercel
+description: Ship DS-SH to Vercel in three steps — install, push to GitHub, deploy.
+---
+
+Three steps. Vercel runs the prebuilt `dastyaresocial/ds-sh` image as a Docker container — Postgres and secrets stay external.
+
+## Step 1 — Run the one-command install
+
+On your machine, run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dastyare-social/DS-SH/main/scripts/install.sh | bash
+```
+
+This creates a ready folder with `docker-compose.yml`, `.env` (generated secrets) and `Dockerfile.vercel`.
+
+> Do **not** delete `Dockerfile.vercel` — it is important. Vercel uses it to run the prebuilt image. Without it Vercel tries a normal framework build and the deploy fails.
+
+## Step 2 — Put the folder in your GitHub repo
+
+Push everything from that folder (except `.env` — never commit secrets) into your GitHub repository, keeping `Dockerfile.vercel` at the repo root.
+
+## Step 3 — Deploy on Vercel and set the env variables
+
+1. Import the repo in Vercel (or run `vercel --prod` from the folder).
+2. Open the project → Settings → Environment Variables, and define every variable from your `.env` there (Production). What each one means: [Environment variables](/ds-sh/environment-variables). Set `BETTER_AUTH_URL` to your Vercel domain, and `DATABASE_URL` to a managed Postgres with TLS.
+3. Deploy. Open the URL and sign in with your admin credentials.
+
+Verify: `/` dashboard loads, a link you create redirects at `/r/<slug>`, `/docs` renders.
+
+Support: [hey@dastyare.social](mailto:hey@dastyare.social).

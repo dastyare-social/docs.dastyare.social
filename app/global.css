@@ -1,6 +1,19 @@
-@import 'tailwindcss';
-@import 'fumadocs-ui/css/neutral.css';
-@import 'fumadocs-ui/css/preset.css';
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+/* Dastyare Social brand: Tailwind orange-600 (#ea580c) as primary */
+:root {
+  --color-fd-primary: #ea580c;
+  --color-fd-primary-foreground: #fff7ed;
+  --color-fd-ring: #ea580c;
+}
+
+.dark {
+  --color-fd-primary: #f97316;
+  --color-fd-primary-foreground: #431407;
+  --color-fd-ring: #f97316;
+}
 
 html {
   scrollbar-gutter: stable;

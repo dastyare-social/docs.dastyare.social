@@ -1,30 +1,39 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { isMarkdownPreferred, rewritePath } from 'fumadocs-core/negotiation';
-import { docsContentRoute, docsRoute } from '@/lib/shared';
+import { NextRequest, NextResponse } from "next/server";
+import { isMarkdownPreferred, rewritePath } from "fumadocs-core/negotiation";
+import { docsContentRoute } from "@/lib/shared";
 
-const { rewrite: rewriteDocs } = rewritePath(
-  `${docsRoute}{/*path}`,
-  `${docsContentRoute}{/*path}/content.md`,
+const docBases = ["/ds-cs", "/ds-sh"];
+
+const suffixRewrites = docBases.map(
+  (base) =>
+    rewritePath(`${base}{/*path}.md`, `${docsContentRoute}{/*path}/content.md`)
+      .rewrite,
 );
-const { rewrite: rewriteSuffix } = rewritePath(
-  `${docsRoute}{/*path}.md`,
-  `${docsContentRoute}{/*path}/content.md`,
+
+const negotiateRewrites = docBases.map(
+  (base) =>
+    rewritePath(`${base}{/*path}`, `${docsContentRoute}{/*path}/content.md`)
+      .rewrite,
 );
 
 export default function proxy(request: NextRequest) {
-  const result = rewriteSuffix(request.nextUrl.pathname);
-  if (result) {
-    return NextResponse.rewrite(new URL(result, request.nextUrl));
+  for (const rewrite of suffixRewrites) {
+    const result = rewrite(request.nextUrl.pathname);
+    if (result) {
+      return NextResponse.rewrite(new URL(result, request.nextUrl));
+    }
   }
 
   if (isMarkdownPreferred(request)) {
-    const result = rewriteDocs(request.nextUrl.pathname);
+    for (const rewrite of negotiateRewrites) {
+      const result = rewrite(request.nextUrl.pathname);
 
-    if (result) {
-      return NextResponse.rewrite(new URL(result, request.nextUrl), {
-        // this URL has two representations, selected by `Accept`
-        headers: { Vary: 'Accept' },
-      });
+      if (result) {
+        return NextResponse.rewrite(new URL(result, request.nextUrl), {
+          // this URL has two representations, selected by `Accept`
+          headers: { Vary: "Accept" },
+        });
+      }
     }
   }
 

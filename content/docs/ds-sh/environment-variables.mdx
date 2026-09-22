@@ -1,0 +1,41 @@
+---
+title: Environment variables
+description: Every DS-SH variable — what it does, Essential or Optional, and how to get its value.
+---
+
+Copy `.env.example` to `.env`. **Never commit `.env`.** Same values work for Docker, from-source and Vercel (on Vercel you paste them into the project's Environment Variables instead of a file).
+
+Generate secrets with:
+
+```bash
+openssl rand -hex 32      # API_KEY
+openssl rand -base64 32   # BETTER_AUTH_SECRET
+```
+
+SH has no `NEXT_PUBLIC_*` variables — everything below is a plain runtime variable.
+
+## Database
+
+| Variable | Essential | How to get it |
+|---|---|---|
+| `DATABASE_URL` | **Essential** | Bundled compose Postgres: `postgresql://postgres:postgres@db:5432/ds_sh`. Managed provider: copy its TLS URL, e.g. `postgresql://user:pass@host:5432/db?sslmode=require`. Local: `postgresql://sh_user:strong-password@127.0.0.1:5432/ds_sh`. |
+
+## Admin + API auth
+
+| Variable | Essential | How to get it |
+|---|---|---|
+| `ADMIN_EMAIL` | **Essential** | Your email — bootstrap admin account + sign-in. |
+| `ADMIN_PASSWORD` | **Essential** | A strong password you choose. |
+| `API_KEY` | **Essential** | Shared REST key, sent as `Authorization: Bearer <API_KEY>`. Generate: `openssl rand -hex 32`. |
+| `API_KEY_RATE_LIMIT_MAX_REQUESTS` | Optional | Max API requests per window. Default `30`. (Set by the installer; not in `.env.example`.) |
+| `API_KEY_RATE_LIMIT_WINDOW_MS` | Optional | Rate-limit window in ms. Default `60000`. (Set by the installer; not in `.env.example`.) |
+| `BETTER_AUTH_URL` | **Essential** | Public URL users open, e.g. `https://links.example.com` or your Vercel domain. Auth cookies break if this is wrong. |
+| `BETTER_AUTH_SECRET` | **Essential** | Long random session secret. Generate: `openssl rand -base64 32`. |
+
+## Operator switches
+
+| Variable | Essential | How to get it |
+|---|---|---|
+| `DEMO_MODE` | Optional | `true` disables link create/update/delete (reads, stats and `/r/*` redirects keep working). Operator-only switch, not in `.env.example`. Default unset = off. |
+
+Support: [hey@dastyare.social](mailto:hey@dastyare.social).
